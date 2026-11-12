@@ -2,6 +2,7 @@
 
 import React, { forwardRef } from "react";
 import { JugadorCompleto } from "@/types";
+import { ordenarTrayectoria } from "@/lib/utils";
 import { Calendar, User, Footprints, Shield, ExternalLink, Globe, Award, Play } from "lucide-react";
 
 function calcularEdad(fechaNacimiento: string): number | null {
@@ -25,9 +26,7 @@ export const JugadorPdfTemplate = forwardRef<HTMLDivElement, JugadorPdfTemplateP
     ({ jugador }, ref) => {
         const edad = jugador.fecha_nacimiento ? calcularEdad(jugador.fecha_nacimiento) : null;
 
-        const trayectoriaOrdenada = jugador.trayectoria
-            ? [...jugador.trayectoria].sort((a, b) => a.anio_desde - b.anio_desde)
-            : [];
+        const trayectoriaOrdenada = ordenarTrayectoria(jugador.trayectoria);
         const tieneLogros = Boolean(jugador.trofeos?.length);
 
         const clubActual = jugador.trayectoria?.find((t) => t.es_actual) || jugador.trayectoria?.[jugador.trayectoria.length - 1];
@@ -76,7 +75,11 @@ export const JugadorPdfTemplate = forwardRef<HTMLDivElement, JugadorPdfTemplateP
                             <div>
                                 <p className="font-bold text-slate-800 leading-tight">{item.club}</p>
                                 <p className="text-[10px] text-slate-500">
-                                    {item.anio_desde} {item.es_actual ? "- Actualidad" : item.anio_hasta ? `- ${item.anio_hasta}` : ""}
+                                    {item.es_juvenil ? (
+                                        <span className="font-semibold text-blue-700">Juveniles</span>
+                                    ) : (
+                                        `${item.anio_desde ?? ''} ${item.es_actual ? "- Actualidad" : item.anio_hasta ? `- ${item.anio_hasta}` : ""}`
+                                    )}
                                     {item.club_pais ? ` (${item.club_pais})` : ""}
                                 </p>
                             </div>

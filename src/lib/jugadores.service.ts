@@ -68,8 +68,30 @@ async function insertarDatosRelacionados(jugadorId: string, { trayectoria, trofe
     if (Array.isArray(trayectoria) && trayectoria.length > 0) {
         for (const t of trayectoria) {
             const club_id = await getOrCreateClub(t.club, t.escudo_url, t.pais);
-            const { error } = await supabase.from('trayectoria').insert({ jugador_id: jugadorId, club_id, anio_desde: t.anio_desde, anio_hasta: t.anio_hasta ?? null, es_actual: !!t.es_actual, });
-            if (error) throw error;
+            const fila: Record<string, unknown> = {
+                jugador_id: jugadorId,
+                club_id,
+                anio_desde: t.anio_desde ?? null,
+                anio_hasta: t.anio_hasta ?? null,
+                es_actual: !!t.es_actual,
+                es_juvenil: !!t.es_juvenil,
+            };
+            const { error } = await supabase.from('trayectoria').insert(fila);
+            if (error) {
+                // Fallback de compatibilidad por si aún no se corrió la migración en Supabase
+                if (error.message?.includes('es_juvenil') || error.code === '42703') {
+                    delete fila.es_juvenil;
+                    if (fila.anio_desde === null) fila.anio_desde = 0;
+                    const { error: err2 } = await supabase.from('trayectoria').insert(fila);
+                    if (err2) throw err2;
+                } else if (error.message?.includes('anio_desde') && fila.anio_desde === null) {
+                    fila.anio_desde = 0;
+                    const { error: err2 } = await supabase.from('trayectoria').insert(fila);
+                    if (err2) throw err2;
+                } else {
+                    throw error;
+                }
+            }
         }
     }
 
@@ -100,7 +122,35 @@ export async function obtenerJugadorCompleto(id: string): Promise<JugadorComplet
     try {
         const { data, error } = await supabase.from('vista_jugador_completo').select('*').eq('id', id).maybeSingle();
 
-        if (!error && data) return data as JugadorCompleto;
+        if (!error && data) {
+            const jugador = data as JugadorCompleto;
+            // Sincronizar campo es_juvenil desde la tabla directamente si la vista aún no fue actualizada
+            if (jugador.trayectoria && jugador.trayectoria.length > 0) {
+                try {
+                    const { data: trayData } = await supabase
+                        .from('trayectoria')
+                        .select('anio_desde, anio_hasta, es_actual, es_juvenil, clubes(nombre)')
+                        .eq('jugador_id', id);
+
+                    if (trayData && trayData.length > 0) {
+                        jugador.trayectoria = jugador.trayectoria.map((t) => {
+                            const match = (trayData as any[]).find(
+                                (td) =>
+                                    td.clubes?.nombre === t.club &&
+                                    (td.anio_desde === t.anio_desde || td.es_juvenil)
+                            );
+                            return {
+                                ...t,
+                                es_juvenil: match?.es_juvenil !== undefined ? Boolean(match.es_juvenil) : Boolean(t.es_juvenil),
+                            };
+                        });
+                    }
+                } catch {
+                    // Mantener valores de la vista si la tabla trayectoria aún no tiene la columna
+                }
+            }
+            return jugador;
+        }
     } catch {
         // Silenciar error en fallos de red/Supabase
         console.error('Error al obtener jugador completo:');

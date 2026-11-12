@@ -52,9 +52,10 @@ export interface TrayectoriaItem {
     id?: number;
     jugador_id?: string;
     club_id: number;
-    anio_desde: number;
+    anio_desde?: number | null;
     anio_hasta?: number | null;
     es_actual: boolean;
+    es_juvenil?: boolean;
 }
 
 export interface JugadorTrofeo {
@@ -104,9 +105,10 @@ export interface TrayectoriaItemCompleto {
     club: string;
     club_pais: string;
     club_escudo: string | null;
-    anio_desde: number;
+    anio_desde?: number | null;
     anio_hasta: number | null;
     es_actual: boolean;
+    es_juvenil?: boolean;
 }
 
 export interface TrofeoItemCompleto {
@@ -139,9 +141,10 @@ export interface TrayectoriaInput {
     club: string;
     escudo_url?: string | null;
     pais: string;
-    anio_desde: number;
+    anio_desde?: number | null;
     anio_hasta?: number | null;
     es_actual: boolean;
+    es_juvenil?: boolean;
 }
 
 export interface TrofeoInput {

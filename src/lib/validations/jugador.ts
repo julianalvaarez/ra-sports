@@ -14,26 +14,47 @@ const trayectoriaItemSchema = z
         club: z.string().trim().min(2, 'El nombre del club es obligatorio'),
         escudo_url: urlOpcional,
         pais: z.string().trim().min(2, 'El país del club es obligatorio'),
-        anio_desde: z.coerce
-            .number({ message: 'Ingresá un año' })
-            .int()
-            .min(1950, 'Año inválido')
-            .max(new Date().getFullYear(), 'El año no puede ser futuro'),
-        anio_hasta: z.union([z.coerce.number().int(), z.literal('')]).optional(),
+        es_juvenil: z.boolean().default(false),
+        anio_desde: z
+            .union([
+                z.coerce
+                    .number({ message: 'Ingresá un año' })
+                    .int()
+                    .min(1950, 'Año inválido')
+                    .max(new Date().getFullYear(), 'El año no puede ser futuro'),
+                z.literal(''),
+                z.null(),
+            ])
+            .optional(),
+        anio_hasta: z.union([z.coerce.number().int(), z.literal(''), z.null()]).optional(),
         es_actual: z.boolean().default(false),
     })
     .refine(
-        (data) => data.es_actual || (data.anio_hasta !== '' && data.anio_hasta !== undefined && data.anio_hasta !== null),
-        { message: 'Si no es el club actual, indicá el año hasta', path: ['anio_hasta'] }
+        (data) => {
+            if (data.es_juvenil) return true;
+            return typeof data.anio_desde === 'number' && !isNaN(data.anio_desde);
+        },
+        { message: 'Ingresá el año desde', path: ['anio_desde'] }
     )
     .refine(
-        (data) =>
-            data.es_actual ||
-            data.anio_hasta === '' ||
-            data.anio_hasta === undefined ||
-            data.anio_hasta === null ||
-            Number(data.anio_hasta) >= data.anio_desde,
+        (data) => {
+            if (data.es_juvenil || data.es_actual) return true;
+            return data.anio_hasta !== '' && data.anio_hasta !== undefined && data.anio_hasta !== null;
+        },
+        { message: 'Si no es el club actual ni juveniles, indicá el año hasta', path: ['anio_hasta'] }
+    )
+    .refine(
+        (data) => {
+            if (data.es_juvenil || data.es_actual) return true;
+            if (data.anio_hasta === '' || data.anio_hasta === undefined || data.anio_hasta === null) return true;
+            if (typeof data.anio_desde !== 'number') return true;
+            return Number(data.anio_hasta) >= data.anio_desde;
+        },
         { message: 'El año hasta no puede ser anterior al año desde', path: ['anio_hasta'] }
+    )
+    .refine(
+        (data) => !(data.es_juvenil && data.es_actual),
+        { message: 'Un club no puede ser simultáneamente actual y de etapa juvenil', path: ['es_juvenil'] }
     );
 
 const trofeoItemSchema = z.object({

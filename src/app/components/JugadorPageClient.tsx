@@ -10,6 +10,7 @@ import { TrayectoriaTimeline, GaleriaJugador } from "@/app/components/JugadorDet
 import { JugadorPdfTemplate } from "@/app/components/JugadorPdfTemplate";
 import { exportarFichaJugadorPdf } from "@/lib/pdf.service";
 import { getIdYoutube } from "@/lib/getIdsVideos";
+import { ordenarTrayectoria } from "@/lib/utils";
 import { JugadorCompleto } from "@/types";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/app/components/motion";
 
@@ -63,9 +64,7 @@ export function JugadorPageClient({ jugador }: { jugador: JugadorCompleto }) {
 
     const edad = jugador?.fecha_nacimiento ? calcularEdad(jugador.fecha_nacimiento) : null;
 
-    const trayectoriaOrdenada = jugador?.trayectoria
-        ? [...jugador.trayectoria].sort((a, b) => a.anio_desde - b.anio_desde)
-        : [];
+    const trayectoriaOrdenada = ordenarTrayectoria(jugador?.trayectoria);
 
     const clubActual = jugador?.trayectoria?.find((t) => t.es_actual) || jugador?.trayectoria?.[jugador.trayectoria.length - 1];
 

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Pencil } from 'lucide-react';
 import { obtenerJugadorCompleto } from '@/lib/jugadores.service';
+import { ordenarTrayectoria } from '@/lib/utils';
 import type { JugadorCompleto, TrayectoriaItemCompleto, TrofeoItemCompleto } from '@/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -111,7 +112,7 @@ export default async function JugadorDetallePage({ params }: JugadorDetallePageP
             <CardTitle>Trayectoria</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {jugador.trayectoria.map((t: TrayectoriaItemCompleto, i: number) => (
+            {ordenarTrayectoria(jugador.trayectoria).map((t: TrayectoriaItemCompleto, i: number) => (
               <div key={i} className="flex items-center gap-4">
                 {t.club_escudo ? (
                   <Image src={t.club_escudo} alt={t.club} width={40} height={40} className="rounded-full border bg-white object-contain" unoptimized />
@@ -123,9 +124,10 @@ export default async function JugadorDetallePage({ params }: JugadorDetallePageP
                     {t.club} <span className="text-muted-foreground font-normal">({t.club_pais})</span>
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {t.anio_desde} – {t.es_actual ? 'actualidad' : t.anio_hasta}
+                    {t.es_juvenil ? 'Juveniles' : `${t.anio_desde ?? ''} – ${t.es_actual ? 'actualidad' : t.anio_hasta ?? ''}`}
                   </p>
                 </div>
+                {t.es_juvenil && <Badge variant="secondary">Juveniles</Badge>}
                 {t.es_actual && <Badge>Actual</Badge>}
               </div>
             ))}

@@ -8,6 +8,7 @@ import { Plus, Trash2, Upload, Image as ImageIcon, X } from 'lucide-react';
 import Image from 'next/image';
 
 import { jugadorSchema, type JugadorFormData } from '@/lib/validations/jugador';
+import { ordenarTrayectoria } from '@/lib/utils';
 import type { CrearJugadorPayload, JugadorCompleto } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,11 +91,12 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
                     club: t.club,
                     escudo_url: t.club_escudo || '',
                     pais: t.club_pais || '',
-                    anio_desde: t.anio_desde,
-                    anio_hasta: t.es_actual ? '' : (t.anio_hasta ?? ''),
-                    es_actual: t.es_actual,
+                    anio_desde: t.es_juvenil ? '' : (t.anio_desde ?? ''),
+                    anio_hasta: t.es_juvenil || t.es_actual ? '' : (t.anio_hasta ?? ''),
+                    es_actual: Boolean(t.es_actual),
+                    es_juvenil: Boolean(t.es_juvenil),
                 }))
-                : [{ club: '', escudo_url: '', pais: '', anio_desde: new Date().getFullYear(), anio_hasta: '' as number | '', es_actual: true }],
+                : [{ club: '', escudo_url: '', pais: '', anio_desde: new Date().getFullYear(), anio_hasta: '' as number | '', es_actual: true, es_juvenil: false }],
             trofeos: jugadorInicial.trofeos?.length
                 ? jugadorInicial.trofeos.map((tr) => ({
                     nombre: tr.trofeo,
@@ -117,7 +119,7 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
             categoria: 'profesional' as const,
             link_transfermarkt: '',
             link_video_resumen: '',
-            trayectoria: [{ club: '', escudo_url: '', pais: '', anio_desde: new Date().getFullYear(), anio_hasta: '' as number | '', es_actual: true }],
+            trayectoria: [{ club: '', escudo_url: '', pais: '', anio_desde: new Date().getFullYear(), anio_hasta: '' as number | '', es_actual: true, es_juvenil: false }],
             trofeos: [] as Array<{ nombre: string; anio: number; club: string }>,
             imagenes: [] as Array<{ url?: string }>,
         };
@@ -246,11 +248,15 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
                 pasaporte: valores.pasaporte || undefined,
                 link_transfermarkt: valores.link_transfermarkt || undefined,
                 link_video_resumen: valores.link_video_resumen || undefined,
-                trayectoria: listaTrayectoria.map((t) => ({
-                    ...t,
-                    anio_hasta: t.es_actual ? null : Number(t.anio_hasta),
-                    anio_desde: Number(t.anio_desde),
-                })),
+                trayectoria: ordenarTrayectoria(
+                    listaTrayectoria.map((t) => ({
+                        ...t,
+                        es_juvenil: Boolean(t.es_juvenil),
+                        es_actual: Boolean(t.es_actual),
+                        anio_hasta: t.es_juvenil || t.es_actual ? null : (t.anio_hasta ? Number(t.anio_hasta) : null),
+                        anio_desde: t.es_juvenil ? null : (t.anio_desde ? Number(t.anio_desde) : null),
+                    }))
+                ),
                 trofeos: (valores.trofeos || []).map((t) => ({ ...t, anio: Number(t.anio), club: t.club || undefined })),
                 imagenes: listaImagenes,
             };
@@ -395,10 +401,11 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
                     {trayectoria.fields.map((field, index) => {
                         const escudoUrlInput = watch(`trayectoria.${index}.escudo_url`);
                         const esActualVal = watch(`trayectoria.${index}.es_actual`);
+                        const esJuvenilVal = watch(`trayectoria.${index}.es_juvenil`);
                         const escudoLocal = archivosEscudos[index];
 
                         return (
-                            <div key={field.id} className="rounded-md border p-4 space-y-3 bg-card">
+                            <div key={field.id} className="rounded-md border p-4 space-y-4 bg-card">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div>
                                         <Label>Club</Label>
@@ -476,49 +483,110 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
                                         <CampoError mensaje={errors.trayectoria?.[index]?.escudo_url?.message} />
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-3 md:col-span-2">
-                                        <div>
-                                            <Label>Año desde</Label>
-                                            <Input type="number" placeholder="2023" {...register(`trayectoria.${index}.anio_desde`)} />
-                                            <CampoError mensaje={errors.trayectoria?.[index]?.anio_desde?.message} />
+                                    {/* CONDICIÓN DEL CLUB (RADIO BUTTONS) */}
+                                    <div className="md:col-span-2 p-3 bg-muted/40 rounded-lg border space-y-2">
+                                        <Label className="text-xs font-semibold text-foreground uppercase tracking-wider block">
+                                            Condición del club en la trayectoria
+                                        </Label>
+                                        <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-1">
+                                            {/* Opción 1: Hizo juveniles */}
+                                            <label htmlFor={`tipo-juvenil-${index}`} className="flex items-center gap-2 cursor-pointer group">
+                                                <input
+                                                    type="radio"
+                                                    id={`tipo-juvenil-${index}`}
+                                                    name={`tipo-trayectoria-${index}`}
+                                                    checked={Boolean(esJuvenilVal)}
+                                                    onChange={() => {
+                                                        setValue(`trayectoria.${index}.es_juvenil`, true);
+                                                        setValue(`trayectoria.${index}.es_actual`, false);
+                                                        setValue(`trayectoria.${index}.anio_desde`, '' as any);
+                                                        setValue(`trayectoria.${index}.anio_hasta`, '' as any);
+                                                        clearErrors([
+                                                            `trayectoria.${index}.anio_desde`,
+                                                            `trayectoria.${index}.anio_hasta`,
+                                                            `trayectoria.${index}.es_juvenil`,
+                                                        ]);
+                                                    }}
+                                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                                                />
+                                                <span className="text-sm font-medium text-slate-800 group-hover:text-blue-600">
+                                                    Hizo juveniles en este club
+                                                </span>
+                                            </label>
+
+                                            {/* Opción 2: Es el club actual */}
+                                            <label htmlFor={`tipo-actual-${index}`} className="flex items-center gap-2 cursor-pointer group">
+                                                <input
+                                                    type="radio"
+                                                    id={`tipo-actual-${index}`}
+                                                    name={`tipo-trayectoria-${index}`}
+                                                    checked={Boolean(esActualVal)}
+                                                    onChange={() => {
+                                                        setValue(`trayectoria.${index}.es_actual`, true);
+                                                        setValue(`trayectoria.${index}.es_juvenil`, false);
+                                                        setValue(`trayectoria.${index}.anio_hasta`, '' as any);
+                                                        clearErrors([`trayectoria.${index}.anio_hasta`, `trayectoria.${index}.es_juvenil`]);
+                                                    }}
+                                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                                                />
+                                                <span className="text-sm font-medium text-slate-800 group-hover:text-blue-600">
+                                                    Es el club actual
+                                                </span>
+                                            </label>
+
+                                            {/* Opción 3: Club anterior (con años) */}
+                                            <label htmlFor={`tipo-regular-${index}`} className="flex items-center gap-2 cursor-pointer group">
+                                                <input
+                                                    type="radio"
+                                                    id={`tipo-regular-${index}`}
+                                                    name={`tipo-trayectoria-${index}`}
+                                                    checked={!esJuvenilVal && !esActualVal}
+                                                    onChange={() => {
+                                                        setValue(`trayectoria.${index}.es_juvenil`, false);
+                                                        setValue(`trayectoria.${index}.es_actual`, false);
+                                                    }}
+                                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                                                />
+                                                <span className="text-sm font-medium text-slate-600 group-hover:text-slate-900">
+                                                    Club anterior (con años)
+                                                </span>
+                                            </label>
                                         </div>
-                                        <div>
-                                            <Label>Año hasta</Label>
-                                            <Input
-                                                type="number"
-                                                placeholder={esActualVal ? 'Actualidad' : '2024'}
-                                                disabled={esActualVal}
-                                                {...register(`trayectoria.${index}.anio_hasta`)}
-                                            />
-                                            {!esActualVal && <CampoError mensaje={errors.trayectoria?.[index]?.anio_hasta?.message} />}
-                                        </div>
+                                        <CampoError mensaje={errors.trayectoria?.[index]?.es_juvenil?.message} />
                                     </div>
+
+                                    {/* AÑOS O AVISO JUVENILES */}
+                                    {esJuvenilVal ? (
+                                        <div className="md:col-span-2 p-3 bg-amber-50/90 border border-amber-200 text-amber-900 rounded-md text-xs flex items-center gap-2">
+                                            <span className="font-semibold px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-[11px] uppercase tracking-wide">
+                                                Etapa Juvenil
+                                            </span>
+                                            <span>
+                                                Marcado como club de juveniles. No es necesario ingresar años y se mostrará al principio de la trayectoria en la página y en la ficha PDF.
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-2 gap-3 md:col-span-2">
+                                            <div>
+                                                <Label>Año desde</Label>
+                                                <Input type="number" placeholder="2023" {...register(`trayectoria.${index}.anio_desde`)} />
+                                                <CampoError mensaje={errors.trayectoria?.[index]?.anio_desde?.message} />
+                                            </div>
+                                            <div>
+                                                <Label>Año hasta</Label>
+                                                <Input
+                                                    type="number"
+                                                    placeholder={esActualVal ? 'Actualidad' : '2024'}
+                                                    disabled={esActualVal}
+                                                    {...register(`trayectoria.${index}.anio_hasta`)}
+                                                />
+                                                {!esActualVal && <CampoError mensaje={errors.trayectoria?.[index]?.anio_hasta?.message} />}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
 
-                                <div className="flex items-center justify-between pt-2">
-                                    <div className="flex items-center gap-2">
-                                        <Controller
-                                            control={control}
-                                            name={`trayectoria.${index}.es_actual`}
-                                            render={({ field }) => (
-                                                <Checkbox
-                                                    checked={field.value}
-                                                    onCheckedChange={(checked) => {
-                                                        field.onChange(checked);
-                                                        if (checked) {
-                                                            setValue(`trayectoria.${index}.anio_hasta`, '');
-                                                            clearErrors(`trayectoria.${index}.anio_hasta`);
-                                                        }
-                                                    }}
-                                                    id={`actual-${index}`}
-                                                />
-                                            )}
-                                        />
-                                        <Label htmlFor={`actual-${index}`} className="cursor-pointer font-medium">
-                                            Es el club actual
-                                        </Label>
-                                    </div>
-
+                                <div className="flex items-center justify-end pt-1">
                                     {trayectoria.fields.length > 1 && (
                                         <Button
                                             type="button"
@@ -529,7 +597,7 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
                                                 trayectoria.remove(index);
                                             }}
                                         >
-                                            <Trash2 className="h-4 w-4 mr-1 text-destructive" /> Quitar
+                                            <Trash2 className="h-4 w-4 mr-1 text-destructive" /> Quitar club
                                         </Button>
                                     )}
                                 </div>
@@ -542,7 +610,15 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
                         type="button"
                         variant="outline"
                         onClick={() =>
-                            trayectoria.append({ club: '', escudo_url: '', pais: '', anio_desde: new Date().getFullYear(), anio_hasta: '', es_actual: false })
+                            trayectoria.append({
+                                club: '',
+                                escudo_url: '',
+                                pais: '',
+                                anio_desde: new Date().getFullYear(),
+                                anio_hasta: '',
+                                es_actual: false,
+                                es_juvenil: false,
+                            })
                         }
                     >
                         <Plus className="h-4 w-4 mr-1" /> Agregar club

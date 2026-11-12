@@ -29,10 +29,14 @@ export function TrayectoriaTimeline({ trayectoria }: TrayectoriaTimelineProps) {
                                     <span
                                         className={`text-xs font-semibold px-2.5 py-1 rounded-full mb-3 shadow-sm border ${item.es_actual
                                             ? 'bg-blue-600 text-white border-blue-600'
+                                            : item.es_juvenil
+                                            ? 'bg-amber-100 text-amber-800 border-amber-200'
                                             : 'bg-slate-100 text-slate-700 border-slate-200'
                                             }`}
                                     >
-                                        {item.anio_desde} {item.es_actual ? '- Actualidad' : item.anio_hasta ? `- ${item.anio_hasta}` : ''}
+                                        {item.es_juvenil
+                                            ? 'Juveniles'
+                                            : `${item.anio_desde ?? ''} ${item.es_actual ? '- Actualidad' : item.anio_hasta ? `- ${item.anio_hasta}` : ''}`}
                                     </span>
 
                                     {/* Punto con Escudo Redondo */}
@@ -84,10 +88,16 @@ export function TrayectoriaTimeline({ trayectoria }: TrayectoriaTimelineProps) {
                         <div className="flex-1 bg-slate-50 border border-slate-100 p-4 rounded-none flex items-center justify-between gap-3">
                             <div className="space-y-1 min-w-0">
                                 <span
-                                    className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${item.es_actual ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'
+                                    className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full ${item.es_actual
+                                        ? 'bg-blue-100 text-blue-700'
+                                        : item.es_juvenil
+                                        ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                        : 'bg-slate-200 text-slate-700'
                                         }`}
                                 >
-                                    {item.anio_desde} {item.es_actual ? '- Actualidad' : item.anio_hasta ? `- ${item.anio_hasta}` : ''}
+                                    {item.es_juvenil
+                                        ? 'Juveniles'
+                                        : `${item.anio_desde ?? ''} ${item.es_actual ? '- Actualidad' : item.anio_hasta ? `- ${item.anio_hasta}` : ''}`}
                                 </span>
                                 <p className="text-base font-bold text-slate-900 truncate">{item.club}</p>
                                 {item.club_pais && <p className="text-xs text-slate-500">{item.club_pais}</p>}
