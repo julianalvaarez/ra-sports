@@ -49,8 +49,40 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
     const esEdicion = Boolean(jugadorInicial);
 
     const [enviando, setEnviando] = useState<boolean>(false);
+    const [eliminando, setEliminando] = useState<boolean>(false);
     const [estadoSubida, setEstadoSubida] = useState<string | null>(null);
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
+
+    async function handleEliminar() {
+        if (!jugadorInicial) return;
+
+        const confirmado = window.confirm(
+            `¿Estás seguro de que querés eliminar a ${jugadorInicial.nombre}? Esta acción no se puede deshacer.`
+        );
+        if (!confirmado) return;
+
+        setEliminando(true);
+        setErrorServidor(null);
+
+        try {
+            const res = await fetch(`/api/jugadores/${jugadorInicial.id}`, {
+                method: 'DELETE',
+            });
+
+            if (!res.ok) {
+                const body = await res.json().catch(() => null);
+                throw new Error(body?.error || 'Error al eliminar el jugador');
+            }
+
+            window.alert(`El jugador ${jugadorInicial.nombre} se eliminó correctamente.`);
+            router.push('/admin');
+            router.refresh();
+        } catch (err: unknown) {
+            setErrorServidor(err instanceof Error ? err.message : 'Error al eliminar el jugador');
+        } finally {
+            setEliminando(false);
+        }
+    }
 
     // Estado para archivos locales de escudos (un archivo por club)
     const [archivosEscudos, setArchivosEscudos] = useState<Record<number, { file: File; preview: string }>>({});
@@ -770,9 +802,21 @@ export default function JugadorForm({ jugadorInicial }: JugadorFormProps) {
                     {estadoSubida && (
                         <p className="text-sm text-center text-primary font-medium animate-pulse">{estadoSubida}</p>
                     )}
-                    <Button type="submit" disabled={enviando} size="lg">
+                    <Button type="submit" disabled={enviando || eliminando} size="lg">
                         {enviando ? (estadoSubida || 'Guardando...') : esEdicion ? 'Guardar cambios' : 'Crear jugador'}
                     </Button>
+                    {esEdicion && jugadorInicial && (
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="lg"
+                            disabled={enviando || eliminando}
+                            onClick={handleEliminar}
+                        >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            {eliminando ? 'Eliminando...' : 'Eliminar jugador'}
+                        </Button>
+                    )}
                 </CardFooter>
             </Card>
         </form>
