@@ -137,7 +137,9 @@ export async function obtenerJugadorCompleto(id: string): Promise<JugadorComplet
                             const match = (trayData as any[]).find(
                                 (td) =>
                                     td.clubes?.nombre === t.club &&
-                                    (td.anio_desde === t.anio_desde || td.es_juvenil)
+                                    (td.anio_desde ?? null) === (t.anio_desde ?? null) &&
+                                    (td.anio_hasta ?? null) === (t.anio_hasta ?? null) &&
+                                    Boolean(td.es_actual) === Boolean(t.es_actual)
                             );
                             return {
                                 ...t,

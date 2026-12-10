@@ -35,3 +35,4 @@ export async function POST(request: NextRequest): Promise<NextResponse<JugadorCo
         return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
 }
+
