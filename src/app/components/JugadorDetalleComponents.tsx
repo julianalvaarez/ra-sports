@@ -15,9 +15,9 @@ export function TrayectoriaTimeline({ trayectoria }: TrayectoriaTimelineProps) {
     }
 
     return (
-        <div>
+        <div className="w-full min-w-0">
             {/* TIMELINE HORIZONTAL (COMPUTADORAS) */}
-            <div className="hidden md:block overflow-x-auto pb-6">
+            <div className="hidden md:block w-full overflow-x-auto pb-6">
                 <div className="flex items-center min-w-max px-4 pt-8">
                     {trayectoria.map((item, idx) => {
                         const esUltimo = idx === trayectoria.length - 1;
